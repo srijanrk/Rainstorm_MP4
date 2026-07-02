@@ -1,0 +1,2474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RainStorm Dashboard</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --bg-color: #111827;        /* Dark Blue/Gray */
+            --card-bg-color: #1F2937;   /* Lighter Gray/Blue */
+            --header-color: #374151;  /* Medium Gray */
+            --border-color: #4B5563;  /* Lighter Gray */
+            --text-color: #F3F4F6;
+            --text-muted: #9CA3AF;
+            --accent-color: #38BDF8;   /* Bright Blue */
+            --success-color: #34D399; /* Green */
+            --warning-color: #FBBF24; /* Yellow */
+            --danger-color: #F87171;  /* Red */
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 2rem;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* --- Header --- */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1.5rem;
+        }
+        .header h1 {
+            font-size: 2.25rem;
+            font-weight: 700;
+            margin: 0;
+            color: var(--text-color);
+        }
+        .header .logo-accent {
+            color: var(--accent-color);
+        }
+        .status-light {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        .status-light .light {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: var(--danger-color);
+            animation: pulse-red 2s infinite;
+        }
+        .status-light .light.connected {
+            background-color: var(--success-color);
+            animation: pulse-green 2s infinite;
+        }
+        
+        /* --- Summary Cards --- */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+        }
+        .summary-card {
+            background-color: var(--card-bg-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .summary-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        .summary-card h3 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+        .summary-card p {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--text-color);
+            margin: 0;
+        }
+        .summary-card .accent {
+            color: var(--accent-color);
+        }
+
+        /* --- Main Content (Tables) --- */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+        @media (min-width: 1024px) {
+            .content-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            body {
+                padding: 1rem;
+            }
+            
+            .summary-grid {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                gap: 1rem;
+            }
+            
+            .summary-card p {
+                font-size: 2rem;
+            }
+            
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .table-wrapper {
+                max-height: 300px;
+            }
+            
+            /* Modal adjustments for mobile */
+            .modal-content {
+                width: 95%;
+                margin: 10% auto;
+                max-width: none;
+            }
+            
+            .modal-form button {
+                width: 100%;
+            }
+            
+            .modal-output pre {
+                max-height: 150px;
+            }
+            
+            /* Table responsive adjustments */
+            th, td {
+                padding: 0.75rem 1rem;
+                font-size: 0.8rem;
+            }
+        }
+        
+        .card {
+            background-color: var(--card-bg-color);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            overflow: hidden; /* For table border-radius */
+        }
+        .card-header {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card-header h2 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+        .table-wrapper {
+            overflow-x: auto; /* Responsive tables */
+            max-height: 400px; /* Set maximum height for scrollable content */
+            position: relative;
+        }
+        
+        .table-wrapper.scrollable {
+            overflow-y: auto;
+        }
+        
+        /* Ensure workers section has proper vertical scrolling */
+        #workers-section {
+            overflow-y: auto;
+            max-height: 400px;
+        }
+        
+        /* Custom scrollbar styling */
+        .table-wrapper::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        
+        .table-wrapper::-webkit-scrollbar-track {
+            background: #2a3b5c;
+            border-radius: 4px;
+        }
+        
+        .table-wrapper::-webkit-scrollbar-thumb {
+            background: #4B5563;
+            border-radius: 4px;
+        }
+        
+        .table-wrapper::-webkit-scrollbar-thumb:hover {
+            background: #6B7280;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 1rem 1.5rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+        th {
+            background-color: #2a3b5c; /* A bit lighter than card bg */
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-size: 0.75rem;
+        }
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+        tbody tr:hover {
+            background-color: #374151;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+        }
+
+        /* --- Status Badges --- */
+        .badge {
+            display: inline-block;
+            padding: 0.25em 0.75em;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border-radius: 9999px;
+            text-transform: uppercase;
+        }
+        .badge.status-RUNNING { background-color: #10B981; color: #064E3B; }
+        .badge.status-STARTING { background-color: var(--warning-color); color: #78350F; }
+        .badge.status-FAILED { background-color: var(--danger-color); color: #7F1D1D; }
+        .badge.status-COMPLETED { background-color: var(--success-color); color: #064E3B; }
+        .badge.status-UNKNOWN { background-color: var(--header-color); color: var(--text-muted); }
+
+        /* --- Loading & Error --- */
+        .spinner {
+            border: 3px solid var(--header-color);
+            border-top: 3px solid var(--accent-color);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        #error-banner {
+            display: none; /* Hidden by default */
+            background-color: var(--danger-color);
+            color: #7F1D1D;
+            font-weight: 500;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+        }
+
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+        }
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(248, 113, 113, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(248, 113, 113, 0); }
+        }
+        /* --- Modal --- */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.6);
+        }
+        .modal-content {
+            background-color: var(--card-bg-color);
+            margin: 5% auto;
+            padding: 2rem;
+            border: 1px solid var(--border-color);
+            width: 90%;
+            max-width: 800px;
+            border-radius: 12px;
+        }
+        
+        .modal-form {
+            margin-bottom: 1.5rem;
+        }
+        
+        .modal-form div {
+            margin-bottom: 1rem;
+        }
+        
+        .modal-form label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-color);
+        }
+        
+        .modal-form input,
+        .modal-form select,
+        .modal-form textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-family);
+        }
+        
+        .modal-form textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+        
+        .modal-form button {
+            background-color: var(--accent-color);
+            color: #111827;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        
+        .modal-form button:hover {
+            background-color: #1d4ed8;
+        }
+        
+        .modal-output {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background-color: var(--bg-color);
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .modal-output h3 {
+            margin: 0 0 1rem 0;
+            font-size: 1rem;
+            color: var(--text-color);
+        }
+        
+        .modal-output pre {
+            margin: 0;
+            padding: 0;
+            background-color: transparent;
+            border: none;
+            color: var(--text-color);
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .close-button {
+            color: var(--text-muted);
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* --- Navigation Tabs --- */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 2rem;
+        }
+        
+        .tab-button {
+            background: none;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            font-family: var(--font-family);
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s ease;
+        }
+        
+        .tab-button:hover {
+            color: var(--text-color);
+            background-color: var(--header-color);
+        }
+        
+        .tab-button.active {
+            color: var(--accent-color);
+            border-bottom-color: var(--accent-color);
+            background-color: rgba(56, 189, 248, 0.1);
+        }
+
+        /* --- Standardized Button System --- */
+        .btn {
+            font-family: var(--font-family);
+            font-weight: 500;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            text-align: center;
+            white-space: nowrap;
+            min-height: 36px;
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Button Variants */
+        .btn-primary {
+            background-color: var(--accent-color);
+            color: #111827;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: #1d4ed8;
+        }
+
+        .btn-secondary {
+            background-color: var(--header-color);
+            color: var(--text-color);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background-color: #374151;
+        }
+
+        .btn-success {
+            background-color: var(--success-color);
+            color: #064E3B;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background-color: #2dd4bf;
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: #7F1D1D;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background-color: #fca5a5;
+        }
+
+        .btn-warning {
+            background-color: var(--warning-color);
+            color: #78350F;
+        }
+
+        .btn-warning:hover:not(:disabled) {
+            background-color: #fde047;
+        }
+
+        .btn-icon {
+            padding: 0.5rem;
+            min-width: 36px;
+            min-height: 36px;
+        }
+
+        .btn-sm {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.8rem;
+            min-height: 28px;
+        }
+
+        .btn-lg {
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+            min-height: 44px;
+        }
+
+        /* Full width buttons for forms */
+        .btn-full {
+            width: 100%;
+        }
+
+        /* Button groups */
+        .btn-group {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-group .btn {
+            flex: 1;
+            min-width: auto;
+        }
+
+        @media (max-width: 768px) {
+            .btn-group .btn {
+                flex: none;
+                width: 100%;
+            }
+        }
+
+        /* --- Tab Content --- */
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+
+        /* --- Job Submission Form --- */
+        .job-form {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .form-section {
+            background-color: var(--card-bg-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+            border: 1px solid var(--border-color);
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-section h3 {
+            margin: 0 0 1rem 0;
+            font-size: 1.1rem;
+            color: var(--text-color);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-color);
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-family);
+        }
+        
+        .stage-config {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .stage-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .stage-number {
+            font-weight: 600;
+            color: var(--accent-color);
+        }
+        
+        .remove-stage {
+            background-color: var(--danger-color);
+            color: #7F1D1D;
+            border: none;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        
+        .add-stage {
+            background-color: var(--success-color);
+            color: #064E3B;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            margin-bottom: 1rem;
+        }
+        
+        .submit-job-btn {
+            background-color: var(--accent-color);
+            color: #111827;
+            border: none;
+            padding: 0.75rem 2rem;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            font-size: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .submit-job-btn:hover {
+            background-color: #1d4ed8;
+        }
+
+        /* --- Task Management --- */
+        .task-management {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .task-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .refresh-tasks {
+            background-color: var(--accent-color);
+            color: #111827;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        
+        .task-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .kill-task-btn {
+            background-color: var(--danger-color);
+            color: #7F1D1D;
+            border: none;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        
+        .kill-task-btn:hover {
+            background-color: #fca5a5;
+        }
+
+
+        /* --- Shared Operator Configuration Component --- */
+        .operator-config {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .operator-config-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .operator-config-title {
+            font-weight: 600;
+            color: var(--accent-color);
+        }
+
+        .operator-config-remove {
+            background-color: var(--danger-color);
+            color: #7F1D1D;
+            border: none;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .operator-config-form {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .operator-config-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .operator-config-group {
+            margin-bottom: 0;
+        }
+
+        .operator-config-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-color);
+            font-size: 0.9rem;
+        }
+
+        .operator-config-select,
+        .operator-config-input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background-color: var(--card-bg-color);
+            color: var(--text-color);
+            font-family: var(--font-family);
+        }
+
+        .operator-config-select {
+            cursor: pointer;
+        }
+
+        .operator-config-help {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .operator-config-error {
+            font-size: 0.75rem;
+            color: var(--danger-color);
+            margin-top: 0.25rem;
+        }
+
+        .operator-config-loading {
+            font-size: 0.75rem;
+            color: var(--accent-color);
+            margin-top: 0.25rem;
+        }
+
+        /* --- Terminal and Output Styling --- */
+        .log-input {
+            color: var(--accent-color);
+        }
+        .log-output {
+            color: var(--success-color);
+        }
+        .log-error {
+            color: var(--danger-color);
+        }
+        .log-warning {
+            color: var(--warning-color);
+        }
+
+        /* --- Hidden Class --- */
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header class="header">
+            <h1>RainStorm<span class="logo-accent"></span></h1>
+            <div class="status-light" id="api-status">
+                <div class="light" id="api-status-light"></div>
+                <span id="api-status-text">Connecting...</span>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <div class="tabs">
+            <button class="tab-button active" onclick="switchTab('dashboard')">Dashboard</button>
+            <button class="tab-button" onclick="switchTab('submit-job')">Submit Job</button>
+            <button class="tab-button" onclick="switchTab('task-management')">Task Management</button>
+        </div>
+
+        <div id="error-banner">
+            <strong>Connection Failed:</strong> Could not fetch status from leader. Retrying...
+        </div>
+
+        <div class="summary-grid">
+            <div class="summary-card">
+                <h3>Workers</h3>
+                <p id="total-workers">0</p>
+            </div>
+            <div class="summary-card">
+                <h3>Active Tasks</h3>
+                <p id="active-tasks">0</p>
+            </div>
+            <div class="summary-card">
+                <h3>Pending Tasks</h3>
+                <p id="pending-tasks">0</p>
+            </div>
+            <div class="summary-card">
+                <h3>Free Slots</h3>
+                <p id="total-slots-free" class="accent">0</p>
+            </div>
+        </div>
+
+        <div class="content-grid">
+            
+            <div class="card">
+                <div class="card-header">
+                    <h2>Workers</h2>
+                    <div class="spinner" id="worker-loading"></div>
+                </div>
+                <div class="table-wrapper scrollable" id="workers-section">
+                    </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>Tasks</h2>
+                    <div class="spinner" id="task-loading"></div>
+                </div>
+                <div class="table-wrapper scrollable" id="tasks-section">
+                    </div>
+            </div>
+
+        </div>
+
+        <div class="card" style="margin-top: 1.5rem;">
+            <div class="card-header">
+                <h2>Topology</h2>
+                <div class="spinner" id="topology-loading"></div>
+            </div>
+            <div class="table-wrapper" id="topology-section">
+            </div>
+        </div>
+    </div>
+
+    <!-- Job Submission Tab Content -->
+    <div id="submit-job-content" class="tab-content">
+        <div class="container">
+            <div class="job-form">
+                <div class="form-section">
+                    <h3>Basic Configuration</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="num-stages">Number of Stages:</label>
+                            <input type="number" id="num-stages" min="1" value="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="tasks-per-stage">Tasks per Stage:</label>
+                            <input type="number" id="tasks-per-stage" min="1" value="3" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h3>Stage Configuration</h3>
+                    <div id="stages-container">
+                        <!-- Static Stage 1 Configuration -->
+                        <div id="stage-1" class="stage-config">
+                            <div class="stage-header">
+                                <span class="stage-number">Stage 1</span>
+                                <button class="remove-stage" onclick="removeStage(1)" style="display: none;">×</button>
+                            </div>
+                            <div class="operator-config-form">
+                                <div class="operator-config-group">
+                                    <label for="stage-1-exe">Executable:</label>
+                                    <input type="text" id="stage-1-exe" name="stage-1-exe" class="operator-config-input" placeholder="e.g., operators/pattern_filter" required>
+                                    <div class="operator-config-help">Enter the full path to the executable</div>
+                                </div>
+                                <div class="operator-config-group">
+                                    <label for="stage-1-args">Arguments:</label>
+                                    <input type="text" id="stage-1-args" name="stage-1-args" class="operator-config-input" placeholder="e.g., error,sed s/error/warning/g">
+                                    <div class="operator-config-help">Space-separated arguments (e.g., "arg1 arg2")</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Static Stage 2 Configuration -->
+                        <div id="stage-2" class="stage-config hidden">
+                            <div class="stage-header">
+                                <span class="stage-number">Stage 2</span>
+                                <button class="remove-stage" onclick="removeStage(2)">×</button>
+                            </div>
+                            <div class="operator-config-form">
+                                <div class="operator-config-group">
+                                    <label for="stage-2-exe">Executable:</label>
+                                    <input type="text" id="stage-2-exe" name="stage-2-exe" class="operator-config-input" placeholder="e.g., operators/pattern_filter" required>
+                                    <div class="operator-config-help">Enter the full path to the executable</div>
+                                </div>
+                                <div class="operator-config-group">
+                                    <label for="stage-2-args">Arguments:</label>
+                                    <input type="text" id="stage-2-args" name="stage-2-args" class="operator-config-input" placeholder="e.g., error,sed s/error/warning/g">
+                                    <div class="operator-config-help">Space-separated arguments (e.g., "arg1 arg2")</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Static Stage 3 Configuration -->
+                        <div id="stage-3" class="stage-config hidden">
+                            <div class="stage-header">
+                                <span class="stage-number">Stage 3</span>
+                                <button class="remove-stage" onclick="removeStage(3)">×</button>
+                            </div>
+                            <div class="operator-config-form">
+                                <div class="operator-config-group">
+                                    <label for="stage-3-exe">Executable:</label>
+                                    <input type="text" id="stage-3-exe" name="stage-3-exe" class="operator-config-input" placeholder="e.g., operators/pattern_filter" required>
+                                    <div class="operator-config-help">Enter the full path to the executable</div>
+                                </div>
+                                <div class="operator-config-group">
+                                    <label for="stage-3-args">Arguments:</label>
+                                    <input type="text" id="stage-3-args" name="stage-3-args" class="operator-config-input" placeholder="e.g., error,sed s/error/warning/g">
+                                    <div class="operator-config-help">Space-separated arguments (e.g., "arg1 arg2")</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h3>Streaming Configuration</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="hydfs-source">Source Path (HYDFS):</label>
+                            <input type="text" id="hydfs-source" placeholder="e.g., hydfs://input/file" value="hydfs://input/file">
+                        </div>
+                        <div class="form-group">
+                            <label for="hydfs dest">Destination Path (HYDFS):</label>
+                            <input type="text" id="hydfs-dest" placeholder="e.g., /output/result" value="/output/result">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="exactly-once">Exactly Once Processing:</label>
+                            <select id="exactly-once">
+                                <option value="true">Enabled</option>
+                                <option value="false" selected>Disabled</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="autoscale-enabled">Enable Autoscaling:</label>
+                            <select id="autoscale-enabled">
+                                <option value="true">Enabled</option>
+                                <option value="false" selected>Disabled</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="input-rate">Input Rate (tuples/sec):</label>
+                            <input type="number" id="input-rate" min="1" value="100" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="low-watermark">Low Watermark:</label>
+                            <input type="number" id="low-watermark" min="1" value="80" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="high-watermark">High Watermark:</label>
+                        <input type="number" id="high-watermark" min="1" value="120" required>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h3>CLI Command</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="cli-command">Equivalent CLI Command:</label>
+                            <div id="cli-command" class="operator-config-input" style="background-color: var(--bg-color); font-family: 'Courier New', monospace; font-size: 0.9rem; padding: 0.75rem; border: 1px solid var(--border-color); border-radius: 6px; min-height: 60px; display: flex; align-items: center; gap: 0.5rem;">
+                                <span style="color: var(--text-muted);">Configure your job to see the CLI command...</span>
+                            </div>
+                            <div class="operator-config-help">This is the equivalent command you would run with the rainstorm CLI</div>
+                        </div>
+                    </div>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-primary btn-lg" onclick="submitJob()">Submit Job</button>
+                        <button type="button" class="btn btn-secondary" onclick="copyCliCommand()">📋 Copy CLI Command</button>
+                    </div>
+                    <div id="job-submission-status" style="margin-top: 1rem;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Management Tab Content -->
+    <div id="task-management-content" class="tab-content">
+        <div class="container">
+            <div class="task-management">
+                <div class="task-controls">
+                    <h2>Task Management</h2>
+                    <button class="refresh-tasks" onclick="refreshTaskList()">🔄 Refresh</button>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h2>All Tasks</h2>
+                        <div class="spinner" id="task-management-loading"></div>
+                    </div>
+                    <div class="table-wrapper scrollable" id="task-management-section">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Logs Modal -->
+    <div id="taskLogsModal" class="modal">
+        <div class="modal-content" style="max-width: 1200px; width: 90%;">
+            <span class="close-button" onclick="closeTaskLogsModal()">&times;</span>
+            <h2 id="logs-modal-title">Task Logs</h2>
+            
+            <!-- Log Controls -->
+            <div class="modal-form">
+                <div class="input-row">
+                    <div class="input-group">
+                        <label for="log-lines-count">Lines to Show:</label>
+                        <select id="log-lines-count" style="width: auto; padding: 0.5rem; margin-right: 1rem;">
+                            <option value="100" selected>Last 100 lines</option>
+                            <option value="500">Last 500 lines</option>
+                            <option value="1000">Last 1000 lines</option>
+                            <option value="0">All lines</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="log-refresh-interval">Refresh Interval:</label>
+                        <select id="log-refresh-interval" style="width: auto; padding: 0.5rem; margin-right: 1rem;">
+                            <option value="0">Manual only</option>
+                            <option value="5000" selected>5 seconds</option>
+                            <option value="10000">10 seconds</option>
+                            <option value="30000">30 seconds</option>
+                        </select>
+                    </div>
+                    <div class="input-actions">
+                        <button type="button" id="log-toggle-stream" onclick="toggleLogStreaming()" style="background-color: var(--success-color); color: #064E3B;">
+                            ▶️ Start Streaming
+                        </button>
+                        <button type="button" id="log-refresh" onclick="refreshTaskLogs()" style="background-color: var(--accent-color); color: #111827;">
+                            🔄 Refresh
+                        </button>
+                        <button type="button" id="log-download" onclick="downloadTaskLogs()" style="background-color: var(--warning-color); color: #78350F;">
+                            ⬇️ Download
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Log Content -->
+            <div class="modal-output">
+                <h3>Log Output:</h3>
+                <div class="log-controls" style="margin-bottom: 1rem; display: flex; gap: 1rem; align-items: center;">
+                    <div class="log-status" id="log-status" style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div class="status-indicator" id="log-status-indicator" style="width: 8px; height: 8px; border-radius: 50%; background-color: var(--text-muted);"></div>
+                        <span id="log-status-text">Ready</span>
+                    </div>
+                    <div class="log-search" style="display: flex; gap: 0.5rem;">
+                        <input type="text" id="log-search-input" placeholder="Search logs..." style="padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 4px; background-color: var(--bg-color); color: var(--text-color); font-size: 0.9rem; width: 200px;">
+                        <button type="button" onclick="searchTaskLogs()" style="padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 4px; background-color: var(--card-bg-color); color: var(--text-color); font-size: 0.9rem;">Search</button>
+                    </div>
+                </div>
+                <div id="log-content" style="max-height: 500px; overflow-y: auto; background-color: var(--bg-color); border: 1px solid var(--border-color); border-radius: 6px; padding: 1rem; font-family: 'Courier New', monospace; font-size: 0.9rem; line-height: 1.4; white-space: pre-wrap;">
+                    <div class="empty-state">Select a task and click "Start Streaming" or "Refresh" to view logs</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // --- DOM Elements ---
+        const elements = {
+            apiStatusLight: document.getElementById('api-status-light'),
+            apiStatusText: document.getElementById('api-status-text'),
+            errorBanner: document.getElementById('error-banner'),
+            totalWorkers: document.getElementById('total-workers'),
+            activeTasks: document.getElementById('active-tasks'),
+            pendingTasks: document.getElementById('pending-tasks'),
+            totalSlotsFree: document.getElementById('total-slots-free'),
+            workerLoading: document.getElementById('worker-loading'),
+            taskLoading: document.getElementById('task-loading'),
+            workersSection: document.getElementById('workers-section'),
+            tasksSection: document.getElementById('tasks-section'),
+            topologyLoading: document.getElementById('topology-loading'),
+            topologySection: document.getElementById('topology-section'),
+        };
+
+        // --- Global Stage Config Tracking ---
+        let jobFormStageConfigs = [];
+
+        // --- Utility ---
+        function createStatusBadge(status) {
+            const statusClass = `status-${status || 'UNKNOWN'}`;
+            return `<span class="badge ${statusClass}">${status || 'UNKNOWN'}</span>`;
+        }
+
+        // Enhanced error handling and user feedback
+        function showUserMessage(message, type = 'info', duration = 5000) {
+            // Remove any existing messages
+            const existingMessages = document.querySelectorAll('.user-message');
+            existingMessages.forEach(msg => msg.remove());
+            
+            // Create message element
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'user-message';
+            messageDiv.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 1rem 2rem;
+                border-radius: 6px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+                z-index: 1001;
+                max-width: 400px;
+                animation: slideIn 0.3s ease;
+                font-family: var(--font-family);
+                font-size: 0.9rem;
+                line-height: 1.4;
+            `;
+            
+            // Set message style based on type
+            switch(type) {
+                case 'success':
+                    messageDiv.style.backgroundColor = 'var(--success-color)';
+                    messageDiv.style.color = '#064E3B';
+                    break;
+                case 'error':
+                    messageDiv.style.backgroundColor = 'var(--danger-color)';
+                    messageDiv.style.color = '#7F1D1D';
+                    break;
+                case 'warning':
+                    messageDiv.style.backgroundColor = 'var(--warning-color)';
+                    messageDiv.style.color = '#78350F';
+                    break;
+                case 'info':
+                default:
+                    messageDiv.style.backgroundColor = 'var(--accent-color)';
+                    messageDiv.style.color = '#111827';
+                    break;
+            }
+            
+            messageDiv.textContent = message;
+            document.body.appendChild(messageDiv);
+            
+            // Auto-remove after duration
+            if (duration > 0) {
+                setTimeout(() => {
+                    if (document.body.contains(messageDiv)) {
+                        messageDiv.style.animation = 'slideOut 0.3s ease';
+                        setTimeout(() => {
+                            if (document.body.contains(messageDiv)) {
+                                document.body.removeChild(messageDiv);
+                            }
+                        }, 300);
+                    }
+                }, duration);
+            }
+            
+            return messageDiv;
+        }
+
+        // Add CSS animations for messages
+        const messageCSS = `
+            @keyframes slideIn {
+                from {
+                    transform: translateX(100%);
+                    opacity: 0;
+                }
+                to {
+                    transform: translateX(0);
+                    opacity: 1;
+                }
+            }
+            @keyframes slideOut {
+                from {
+                    transform: translateX(0);
+                    opacity: 1;
+                }
+                to {
+                    transform: translateX(100%);
+                    opacity: 0;
+                }
+            }
+        `;
+        
+        // Add message CSS to document
+        const style = document.createElement('style');
+        style.textContent = messageCSS;
+        document.head.appendChild(style);
+
+        // --- Main API Call ---
+        async function fetchStatus() {
+            // Show loading spinners
+            elements.workerLoading.style.display = 'block';
+            elements.taskLoading.style.display = 'block';
+            elements.topologyLoading.style.display = 'block';
+
+            try {
+                const response = await fetch('/api/status');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const data = await response.json();
+                
+                // We're connected
+                elements.apiStatusLight.classList.add('connected');
+                elements.apiStatusText.textContent = 'Connected';
+                elements.errorBanner.style.display = 'none';
+                
+                // Render all components
+                renderSummary(data);
+                renderWorkers(data.workers || {});
+                renderTasksFromTopology(data.topology || {});
+                renderTopology(data.topology || {});
+
+
+            } catch (error) {
+                console.error('Error fetching status:', error);
+                // Show connection error state
+                elements.apiStatusLight.classList.remove('connected');
+                elements.apiStatusText.textContent = 'Connection Error';
+                elements.errorBanner.style.display = 'block';
+            } finally {
+                // Hide loading spinners
+                elements.workerLoading.style.display = 'none';
+                elements.taskLoading.style.display = 'none';
+                elements.topologyLoading.style.display = 'none';
+            }
+        }
+
+        // --- Render Functions ---
+
+        function renderSummary(data) {
+            const workers = data.workers || {};
+            const tasks = data.tasks || {};
+
+            let totalWorkers = Object.keys(workers).length;
+            let activeTasks = 0;
+            let totalSlotsFree = 0;
+            
+            // This reads the new count directly from the API
+            let pendingTasks = data.pending_tasks_count || 0; 
+
+            for (const id in tasks) {
+                const status = tasks[id].status;
+                if (status === "RUNNING" || status === "STARTING") {
+                    activeTasks++;
+                }
+            }
+
+            for (const id in workers) {
+                totalSlotsFree += workers[id].free_slots;
+            }
+
+            elements.totalWorkers.textContent = totalWorkers;
+            elements.activeTasks.textContent = activeTasks;
+            elements.pendingTasks.textContent = pendingTasks;
+            elements.totalSlotsFree.textContent = totalSlotsFree;
+        }
+
+        function renderWorkers(workers) {
+            let html = '<table><thead><tr><th>Worker ID</th><th>Address</th><th>Slots (Free / Total)</th><th>Running Tasks</th><th>Actions</th></tr></thead><tbody>';
+            const sortedKeys = Object.keys(workers).sort();
+
+            if (sortedKeys.length === 0) {
+                html += '<tr><td colspan="5" class="empty-state">No workers registered.</td></tr>';
+            } else {
+                for (const id of sortedKeys) {
+                    const w = workers[id];
+                    html += `
+                        <tr data-worker-id="${w.worker_id}" style="cursor: pointer;">
+                            <td>${w.worker_id}</td>
+                            <td>${w.address}</td>
+                            <td>${w.free_slots} / ${w.total_slots}</td>
+                            <td id="worker-tasks-${w.worker_id}">Loading...</td>
+                            <td class="worker-actions">
+                                <button class="btn btn-primary" onclick="openWorkerTaskManager('${w.worker_id}')">Manage Tasks</button>
+                            </td>
+                        </tr>
+                    `;
+                }
+            }
+            html += '</tbody></table>';
+            elements.workersSection.innerHTML = html;
+            
+            // Load task information for each worker
+            for (const id of sortedKeys) {
+                loadWorkerTasks(id);
+            }
+        }
+
+        function renderTasksFromTopology(topology) {
+            let html = '<table><thead><tr><th>Task ID</th><th>Stage</th><th>Worker ID</th><th>Status</th></tr></thead><tbody>';
+            
+            // Defensive check: handle null/undefined topology
+            if (!topology || typeof topology !== 'object') {
+                html += '<tr><td colspan="4" class="empty-state">No tasks scheduled.</td></tr>';
+                elements.tasksSection.innerHTML = html;
+                return;
+            }
+            
+            const stageKeys = Object.keys(topology).sort();
+
+            let taskCount = 0;
+            if (stageKeys.length === 0) {
+                html += '<tr><td colspan="4" class="empty-state">No tasks scheduled.</td></tr>';
+            } else {
+                for (const stageId of stageKeys) {
+                    const stage = topology[stageId];
+                    // Defensive check: handle null/undefined stage
+                    if (!stage || typeof stage !== 'object') {
+                        continue;
+                    }
+                    
+                    // Defensive check: handle null/undefined Tasks
+                    const tasks = stage.Tasks || {};
+                    const taskKeys = Object.keys(tasks).sort();
+                    
+                    for (const taskId of taskKeys) {
+                        const t = tasks[taskId];
+                        // Defensive check: handle null/undefined task
+                        if (!t || typeof t !== 'object') {
+                            continue;
+                        }
+                        
+                        taskCount++;
+                        html += `
+                            <tr>
+                                <td>${t.ID || 'N/A'}</td>
+                                <td>${stageId}</td>
+                                <td>${t.AssignedWorker || 'N/A'}</td>
+                                <td>${createStatusBadge(t.State || 'UNKNOWN')}</td>
+                            </tr>
+                        `;
+                    }
+                }
+            }
+             if (taskCount == 0) {
+                html += '<tr><td colspan="4" class="empty-state">No tasks scheduled.</td></tr>';
+            }
+            html += '</tbody></table>';
+            elements.tasksSection.innerHTML = html;
+        }
+
+        function renderTopology(topology) {
+            let html = '<table><thead><tr><th>Stage ID</th><th>Executable</th><th>Arguments</th><th>Task Count</th></tr></thead><tbody>';
+            
+            // Defensive check: handle null/undefined topology
+            if (!topology || typeof topology !== 'object') {
+                html += '<tr><td colspan="4" class="empty-state">No topology defined.</td></tr>';
+                elements.topologySection.innerHTML = html;
+                return;
+            }
+            
+            const sortedKeys = Object.keys(topology).sort();
+            
+            if (sortedKeys.length === 0) {
+                html += '<tr><td colspan="4" class="empty-state">No topology defined.</td></tr>';
+            } else {
+                for (const id of sortedKeys) {
+                    const stage = topology[id];
+                    // Defensive check: handle null/undefined stage
+                    if (!stage || typeof stage !== 'object') {
+                        continue;
+                    }
+                    
+                    html += `
+                        <tr>
+                            <td>${id}</td>
+                            <td>${stage.ExeName || 'N/A'}</td>
+                            <td>${(stage.Args || []).join(' ')}</td>
+                            <td>${Object.keys(stage.Tasks || {}).length}</td>
+                        </tr>
+                    `;
+                }
+            }
+            html += '</tbody></table>';
+            elements.topologySection.innerHTML = html;
+        }
+
+        // --- Initialization ---
+
+        // --- Tab Management ---
+        function switchTab(tabName) {
+            // Hide all tab content
+            const tabContents = document.querySelectorAll('.tab-content');
+            tabContents.forEach(content => {
+                content.classList.remove('active');
+            });
+
+            // Remove active class from all tab buttons
+            const tabButtons = document.querySelectorAll('.tab-button');
+            tabButtons.forEach(button => {
+                button.classList.remove('active');
+            });
+
+            // Show the selected tab content
+            if (tabName === 'dashboard') {
+                // Dashboard is the default content, no additional content to show
+                document.querySelector('.content-grid').style.display = 'grid';
+                document.querySelector('.tabs').nextElementSibling.style.display = 'block';
+                document.querySelector('.tabs').nextElementSibling.nextElementSibling.style.display = 'block';
+                document.querySelector('.tabs').nextElementSibling.nextElementSibling.nextElementSibling.style.display = 'block';
+            } else {
+                document.querySelector(`#${tabName}-content`).classList.add('active');
+                document.querySelector('.content-grid').style.display = 'none';
+                const nextElement = document.querySelector('.tabs').nextElementSibling;
+                if (nextElement && nextElement.id !== 'error-banner') {
+                    nextElement.style.display = 'none';
+                }
+                if (nextElement && nextElement.nextElementSibling && nextElement.nextElementSibling.id !== 'error-banner') {
+                    nextElement.nextElementSibling.style.display = 'none';
+                }
+                if (nextElement && nextElement.nextElementSibling && nextElement.nextElementSibling.nextElementSibling && nextElement.nextElementSibling.nextElementSibling.id !== 'error-banner') {
+                    nextElement.nextElementSibling.nextElementSibling.style.display = 'none';
+                }
+            }
+
+            // Add active class to the clicked button
+            event.target.classList.add('active');
+
+            // Load tab-specific data
+            if (tabName === 'submit-job') {
+                initializeJobForm();
+            } else if (tabName === 'task-management') {
+                refreshTaskList();
+            }
+        }
+
+        // --- Job Submission Functions ---
+        function initializeJobForm() {
+            // Show/hide stages based on num-stages value
+            const numStages = parseInt(document.getElementById('num-stages').value);
+            updateStageVisibility(numStages);
+            
+            // Update remove-stage buttons visibility
+            updateRemoveStageButtons();
+        }
+
+        function updateStageVisibility(numStages) {
+            // Show/hide static stage elements
+            for (let i = 1; i <= 3; i++) {
+                const stageDiv = document.getElementById(`stage-${i}`);
+                if (stageDiv) {
+                    if (i <= numStages) {
+                        stageDiv.classList.remove('hidden');
+                    } else {
+                        stageDiv.classList.add('hidden');
+                    }
+                }
+            }
+        }
+
+        function addStage(stageIndex = null) {
+            const stagesContainer = document.getElementById('stages-container');
+            const numStages = parseInt(document.getElementById('num-stages').value);
+            
+            // Show the next stage
+            const stageToActivate = numStages + 1;
+            if (stageToActivate <= 3) {
+                const stageDiv = document.getElementById(`stage-${stageToActivate}`);
+                if (stageDiv) {
+                    stageDiv.classList.remove('hidden');
+                }
+            }
+            
+            // Update remove-stage buttons visibility
+            updateRemoveStageButtons();
+            
+            // Synchronize the input field with actual stage count
+            syncStageCountToInput();
+        }
+
+        function syncStageCountToInput() {
+            // Update the Number of Stages input field to match actual stage count
+            const numStagesInput = document.getElementById('num-stages');
+            const numStages = parseInt(numStagesInput.value);
+            
+            // Count visible stages
+            let visibleStages = 0;
+            for (let i = 1; i <= 3; i++) {
+                const stageDiv = document.getElementById(`stage-${i}`);
+                if (stageDiv && !stageDiv.classList.contains('hidden')) {
+                    visibleStages++;
+                }
+            }
+            
+            // Update input if needed
+            if (visibleStages !== numStages) {
+                numStagesInput.value = visibleStages;
+            }
+        }
+
+        function removeStage(stageIndex) {
+            // Hide the stage
+            const stageDiv = document.getElementById(`stage-${stageIndex}`);
+            if (stageDiv) {
+                stageDiv.classList.add('hidden');
+            }
+            
+            // Update remaining stage indices (for remove buttons)
+            updateStageNumbers();
+            
+            // Update remove-stage buttons visibility
+            updateRemoveStageButtons();
+            
+            // Synchronize the input field with actual stage count
+            syncStageCountToInput();
+        }
+
+        function updateStageNumbers() {
+            // Update stage numbers to be sequential
+            let visibleIndex = 1;
+            for (let i = 1; i <= 3; i++) {
+                const stageDiv = document.getElementById(`stage-${i}`);
+                if (stageDiv && !stageDiv.classList.contains('hidden')) {
+                    const stageNumber = stageDiv.querySelector('.stage-number');
+                    if (stageNumber) {
+                        stageNumber.textContent = `Stage ${visibleIndex}`;
+                    }
+                    visibleIndex++;
+                }
+            }
+        }
+
+        function updateRemoveStageButtons() {
+            const stagesContainer = document.getElementById('stages-container');
+            
+            // Count visible stages
+            let visibleStages = 0;
+            for (let i = 1; i <= 3; i++) {
+                const stageDiv = document.getElementById(`stage-${i}`);
+                if (stageDiv && !stageDiv.classList.contains('hidden')) {
+                    visibleStages++;
+                }
+            }
+            
+            // Show remove button only if there are multiple stages
+            for (let i = 1; i <= 3; i++) {
+                const stageDiv = document.getElementById(`stage-${i}`);
+                if (stageDiv) {
+                    const removeBtn = stageDiv.querySelector('.remove-stage');
+                    if (removeBtn) {
+                        if (visibleStages > 1) {
+                            removeBtn.style.display = 'inline-block';
+                        } else {
+                            removeBtn.style.display = 'none';
+                        }
+                    }
+                }
+            }
+        }
+
+        function submitJob() {
+            const statusDiv = document.getElementById('job-submission-status');
+            statusDiv.innerHTML = '<span style="color: var(--warning-color);">Submitting job...</span>';
+            
+            // Validate form
+            const numStages = parseInt(document.getElementById('num-stages').value);
+            const tasksPerStage = parseInt(document.getElementById('tasks-per-stage').value);
+            
+            if (numStages <= 0 || tasksPerStage <= 0) {
+                statusDiv.innerHTML = '<span style="color: var(--danger-color);">Please enter valid numbers for stages and tasks per stage.</span>';
+                return;
+            }
+            
+            // Collect stage configurations directly from form elements
+            const stageConfigs = [];
+            
+            for (let i = 1; i <= numStages; i++) {
+                const exeInput = document.getElementById(`stage-${i}-exe`);
+                const argsInput = document.getElementById(`stage-${i}-args`);
+                
+                if (!exeInput || !argsInput) {
+                    statusDiv.innerHTML = `<span style="color: var(--danger-color);">Stage ${i} configuration not found.</span>`;
+                    return;
+                }
+                
+                const exePath = exeInput.value.trim();
+                const argsValue = argsInput.value.trim();
+                
+                // Validate executable path
+                if (!exePath) {
+                    statusDiv.innerHTML = `<span style="color: var(--danger-color);">Stage ${i} validation error: Executable path is required.</span>`;
+                    return;
+                }
+                
+                // Parse arguments
+                let exeArgs = [];
+                if (argsValue) {
+                    exeArgs = argsValue.split(/\s+/).filter(arg => arg.length > 0);
+                }
+                
+                stageConfigs.push({
+                    exe_path: exePath,
+                    exe_args: exeArgs
+                });
+            }
+            
+            // Prepare job configuration
+            const jobConfig = {
+                num_stages: numStages,
+                tasks_per_stage: tasksPerStage,
+                op_configs: stageConfigs,
+                hydfs_source: document.getElementById('hydfs-source').value.trim(),
+                hydfs_dest: document.getElementById('hydfs-dest').value.trim(),
+                exactly_once: document.getElementById('exactly-once').value === 'true',
+                autoscale_enabled: document.getElementById('autoscale-enabled').value === 'true',
+                input_rate: parseInt(document.getElementById('input-rate').value),
+                low_watermark: parseInt(document.getElementById('low-watermark').value),
+                high_watermark: parseInt(document.getElementById('high-watermark').value)
+            };
+            
+            // Submit job via API
+            fetch('/api/jobs/submit', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(jobConfig)
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.status === 'success') {
+                    statusDiv.innerHTML = `<span style="color: var(--success-color);">Job submitted successfully! Job ID: ${data.job_id}</span>`;
+                    
+                    // Reset form after successful submission
+                    setTimeout(() => {
+                        statusDiv.innerHTML = '';
+                    }, 5000);
+                } else {
+                    statusDiv.innerHTML = `<span style="color: var(--danger-color);">Job submission failed: ${data.message || 'Unknown error'}</span>`;
+                }
+            })
+            .catch(error => {
+                console.error('Error submitting job:', error);
+                statusDiv.innerHTML = `<span style="color: var(--danger-color);">Error submitting job: ${error.message}</span>`;
+            });
+        }
+
+        // --- Task Management Functions ---
+        async function refreshTaskList() {
+            const loadingDiv = document.getElementById('task-management-loading');
+            const sectionDiv = document.getElementById('task-management-section');
+            
+            loadingDiv.style.display = 'block';
+            sectionDiv.innerHTML = '';
+            
+            try {
+                const response = await fetch('/api/tasks');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                renderTaskManagement(data.tasks || []);
+                
+            } catch (error) {
+                console.error('Error fetching task list:', error);
+                sectionDiv.innerHTML = `<p class="empty-state">Error loading tasks: ${error.message}</p>`;
+            } finally {
+                loadingDiv.style.display = 'none';
+            }
+        }
+
+        function renderTaskManagement(tasks) {
+            const sectionDiv = document.getElementById('task-management-section');
+            
+            let html = '<table><thead><tr><th>Task ID</th><th>Worker ID</th><th>PID</th><th>Executable</th><th>Log File</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
+            
+            if (tasks.length === 0) {
+                html += '<tr><td colspan="7" class="empty-state">No tasks found.</td></tr>';
+            } else {
+                tasks.forEach(task => {
+                    html += `
+                        <tr>
+                            <td>${task.task_id}</td>
+                            <td>${task.worker_id || 'N/A'}</td>
+                            <td>${task.pid || 'N/A'}</td>
+                            <td>${task.op_exe || 'N/A'}</td>
+                            <td style="font-size: 0.7rem; max-width: 200px; overflow: hidden; text-overflow: ellipsis;">${task.log_file || 'N/A'}</td>
+                            <td>${createStatusBadge(task.status)}</td>
+                            <td class="task-actions">
+                                ${task.status === 'RUNNING' ? `<button class="kill-task-btn" onclick="killTask('${task.worker_id}', ${task.pid}, '${task.task_id}')">✕</button>` : '-'}
+                                <button class="view-logs-btn" onclick="viewTaskLogs('${task.task_id}')">📄</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+            
+            html += '</tbody></table>';
+            sectionDiv.innerHTML = html;
+        }
+
+        async function killTask(workerId, pid, taskId) {
+            if (!confirm(`Are you sure you want to kill task ${taskId} on worker ${workerId} (PID ${pid})?`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/tasks/kill', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        worker_id: workerId,
+                        pid: pid
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                // Show result message
+                const statusDiv = document.createElement('div');
+                statusDiv.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    background-color: ${data.success ? 'var(--success-color)' : 'var(--danger-color)'};
+                    color: ${data.success ? '#064E3B' : '#7F1D1D'};
+                    padding: 1rem 2rem;
+                    border-radius: 6px;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+                    z-index: 1001;
+                    max-width: 300px;
+                `;
+                statusDiv.textContent = data.message;
+                document.body.appendChild(statusDiv);
+                
+                // Remove message after 5 seconds
+                setTimeout(() => {
+                    if (document.body.contains(statusDiv)) {
+                        document.body.removeChild(statusDiv);
+                    }
+                }, 5000);
+                
+                // Refresh task list if successful
+                if (data.success) {
+                    setTimeout(() => {
+                        refreshTaskList();
+                    }, 1000);
+                }
+                
+            } catch (error) {
+                console.error('Error killing task:', error);
+                
+                // Show error message
+                const statusDiv = document.createElement('div');
+                statusDiv.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    background-color: var(--danger-color);
+                    color: #7F1D1D;
+                    padding: 1rem 2rem;
+                    border-radius: 6px;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+                    z-index: 1001;
+                    max-width: 300px;
+                `;
+                statusDiv.textContent = `Error killing task: ${error.message}`;
+                document.body.appendChild(statusDiv);
+                
+                setTimeout(() => {
+                    if (document.body.contains(statusDiv)) {
+                        document.body.removeChild(statusDiv);
+                    }
+                }, 5000);
+            }
+        }
+
+        // --- Form Event Listeners ---
+        document.getElementById('num-stages').addEventListener('change', function() {
+            const targetStages = parseInt(this.value);
+            
+            // Update stage visibility using static approach
+            updateStageVisibility(targetStages);
+            
+            // Update remove-stage buttons visibility
+            updateRemoveStageButtons();
+            
+            // Update stage numbers to be sequential
+            updateStageNumbers();
+            
+            // Update CLI command display when number of stages changes
+            updateCliCommandDisplay();
+        });
+
+        // --- Task Logs Functions ---
+        let logState = {
+            taskId: null,
+            isStreaming: false,
+            streamEventSource: null,
+            refreshInterval: null,
+            currentLogs: '',
+            filteredLogs: ''
+        };
+
+        function viewTaskLogs(taskId) {
+            logState.taskId = taskId;
+            document.getElementById('logs-modal-title').textContent = `Task Logs - ${taskId}`;
+            document.getElementById('log-content').innerHTML = '<div class="empty-state">Loading logs...</div>';
+            document.getElementById('taskLogsModal').style.display = 'block';
+            
+            // Initial log load
+            refreshTaskLogs();
+            
+            updateLogStatus('Ready', 'var(--text-muted)');
+        }
+
+        function closeTaskLogsModal() {
+            document.getElementById('taskLogsModal').style.display = 'none';
+            stopLogStreaming();
+            logState.taskId = null;
+            logState.currentLogs = '';
+            logState.filteredLogs = '';
+        }
+
+        function updateLogStatus(status, color = null) {
+            const statusEl = document.getElementById('log-status-text');
+            const indicator = document.getElementById('log-status-indicator');
+            
+            statusEl.textContent = status;
+            
+            if (color) {
+                indicator.style.backgroundColor = color;
+            } else {
+                const colorMap = {
+                    'Ready': '#9CA3AF',
+                    'Loading': 'var(--accent-color)',
+                    'Streaming': 'var(--success-color)',
+                    'Error': 'var(--danger-color)',
+                    'Paused': 'var(--warning-color)'
+                };
+                indicator.style.backgroundColor = colorMap[status] || '#9CA3AF';
+            }
+        }
+
+        async function refreshTaskLogs() {
+            if (!logState.taskId) return;
+            
+            updateLogStatus('Loading', 'var(--accent-color)');
+            const linesCount = parseInt(document.getElementById('log-lines-count').value);
+            
+            try {
+                let url = `/api/logs/task/${logState.taskId}`;
+                if (linesCount > 0) {
+                    url += `?lines=${linesCount}`;
+                }
+                
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const logText = await response.text();
+                logState.currentLogs = logText;
+                logState.filteredLogs = logText;
+                
+                displayLogs(logText);
+                updateLogStatus('Ready', 'var(--success-color)');
+                
+            } catch (error) {
+                console.error('Error fetching task logs:', error);
+                logState.currentLogs = `Error loading logs: ${error.message}`;
+                logState.filteredLogs = logState.currentLogs;
+                displayLogs(logState.currentLogs);
+                updateLogStatus('Error', 'var(--danger-color)');
+            }
+        }
+
+        function displayLogs(logs) {
+            const logContent = document.getElementById('log-content');
+            
+            if (!logs || logs.trim() === '') {
+                logContent.innerHTML = '<div class="empty-state">No log data available</div>';
+                return;
+            }
+            
+            // Create styled log view with syntax highlighting
+            const lines = logs.split('\n');
+            let html = '';
+            
+            lines.forEach((line, index) => {
+                if (line.trim() === '') return;
+                
+                let lineClass = 'log-line';
+                let timestamp = '';
+                let message = line;
+                
+                // Try to extract timestamp from log line
+                const timestampMatch = line.match(/^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\]/);
+                if (timestampMatch) {
+                    timestamp = timestampMatch[1];
+                    message = line.substring(timestampMatch[0].length).trim();
+                }
+                
+                // Detect error lines
+                if (line.toLowerCase().includes('error') || line.toLowerCase().includes('failed')) {
+                    lineClass += ' log-error';
+                } else if (line.toLowerCase().includes('warning') || line.toLowerCase().includes('warn')) {
+                    lineClass += ' log-warning';
+                } else if (line.toLowerCase().includes('output')) {
+                    lineClass += ' log-output';
+                }
+                
+                html += `<div class="${lineClass}" data-line="${index}">
+                    ${timestamp ? `<span class="log-timestamp">[${timestamp}]</span> ` : ''}
+                    <span class="log-message">${escapeHtml(message)}</span>
+                </div>`;
+            });
+            
+            logContent.innerHTML = html;
+            // Auto-scroll to bottom
+            logContent.scrollTop = logContent.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function toggleLogStreaming() {
+            if (logState.isStreaming) {
+                stopLogStreaming();
+            } else {
+                startLogStreaming();
+            }
+        }
+
+        function startLogStreaming() {
+            if (!logState.taskId) return;
+            
+            logState.isStreaming = true;
+            const streamButton = document.getElementById('log-toggle-stream');
+            streamButton.textContent = '⏸️ Stop Streaming';
+            streamButton.style.backgroundColor = 'var(--danger-color)';
+            
+            updateLogStatus('Streaming', 'var(--success-color)');
+            
+            const linesCount = parseInt(document.getElementById('log-lines-count').value);
+            let url = `/api/logs/task/${logState.taskId}?follow=true`;
+            if (linesCount > 0) {
+                url += `&lines=${linesCount}`;
+            }
+            
+            // Use Server-Sent Events for streaming
+            const eventSource = new EventSource(url);
+            logState.streamEventSource = eventSource;
+            
+            eventSource.onmessage = function(event) {
+                const newContent = event.data;
+                if (newContent && newContent.trim() !== '') {
+                    // Append new content to existing logs
+                    logState.currentLogs += newContent;
+                    logState.filteredLogs = logState.currentLogs;
+                    displayLogs(logState.filteredLogs);
+                }
+            };
+            
+            eventSource.onerror = function(event) {
+                console.error('Log stream error:', event);
+                updateLogStatus('Error', 'var(--danger-color)');
+                stopLogStreaming();
+            };
+            
+            // Set up auto-refresh if enabled
+            const refreshIntervalValue = parseInt(document.getElementById('log-refresh-interval').value);
+            if (refreshIntervalValue > 0) {
+                logState.refreshInterval = setInterval(refreshTaskLogs, refreshIntervalValue);
+            }
+        }
+
+        function stopLogStreaming() {
+            logState.isStreaming = false;
+            
+            // Close Server-Sent Events connection
+            if (logState.streamEventSource) {
+                logState.streamEventSource.close();
+                logState.streamEventSource = null;
+            }
+            
+            // Clear refresh interval
+            if (logState.refreshInterval) {
+                clearInterval(logState.refreshInterval);
+                logState.refreshInterval = null;
+            }
+            
+            const streamButton = document.getElementById('log-toggle-stream');
+            streamButton.textContent = '▶️ Start Streaming';
+            streamButton.style.backgroundColor = 'var(--success-color)';
+            
+            updateLogStatus('Ready', 'var(--text-muted)');
+        }
+
+        function searchTaskLogs() {
+            const searchTerm = document.getElementById('log-search-input').value.toLowerCase();
+            
+            if (!searchTerm) {
+                logState.filteredLogs = logState.currentLogs;
+                displayLogs(logState.filteredLogs);
+                return;
+            }
+            
+            // Simple text search - highlight matching lines
+            const lines = logState.currentLogs.split('\n');
+            const filteredLines = lines.filter(line => 
+                line.toLowerCase().includes(searchTerm)
+            );
+            
+            logState.filteredLogs = filteredLines.join('\n');
+            displayLogs(logState.filteredLogs);
+        }
+
+        function downloadTaskLogs() {
+            if (!logState.filteredLogs) {
+                alert('No log data to download');
+                return;
+            }
+            
+            const taskId = logState.taskId || 'logs';
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+            const filename = `task-${taskId}-logs-${timestamp}.txt`;
+            
+            const blob = new Blob([logState.filteredLogs], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // --- Enhanced CSS for Log Viewer ---
+        const logViewerCSS = `
+            .log-line {
+                font-family: 'Courier New', monospace;
+                font-size: 0.9rem;
+                line-height: 1.4;
+                padding: 2px 0;
+                white-space: pre-wrap;
+                word-break: break-all;
+            }
+            .log-line:hover {
+                background-color: rgba(56, 189, 248, 0.1);
+            }
+            .log-timestamp {
+                color: #6B7280;
+                font-weight: 500;
+            }
+            .log-message {
+                color: var(--text-color);
+            }
+            .log-error {
+                background-color: rgba(248, 113, 113, 0.1);
+                border-left: 3px solid var(--danger-color);
+                padding-left: 8px;
+            }
+            .log-warning {
+                background-color: rgba(251, 191, 36, 0.1);
+                border-left: 3px solid var(--warning-color);
+                padding-left: 8px;
+            }
+            .log-output {
+                background-color: rgba(52, 211, 153, 0.1);
+                border-left: 3px solid var(--success-color);
+                padding-left: 8px;
+            }
+            .view-logs-btn {
+                background-color: var(--accent-color);
+                color: #111827;
+                border: none;
+                padding: 0.25rem 0.5rem;
+                border-radius: 4px;
+                cursor: pointer;
+                font-size: 0.8rem;
+                margin-left: 0.5rem;
+            }
+            .view-logs-btn:hover {
+                background-color: #1d4ed8;
+            }
+        `;
+        
+        // Add CSS to document
+        const logViewerStyle = document.createElement('style');
+        logViewerStyle.textContent = logViewerCSS;
+        document.head.appendChild(logViewerStyle);
+
+        // --- Worker Task Management Functions ---
+        async function loadWorkerTasks(workerId) {
+            try {
+                const response = await fetch(`/api/workers/tasks?worker_id=${workerId}`);
+                if (!response.ok) {
+                    throw new Error(`Failed to load tasks for worker ${workerId}: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                const taskCount = data.count || 0;
+                
+                // Update the task count in the worker table
+                const taskCell = document.getElementById(`worker-tasks-${workerId}`);
+                if (taskCell) {
+                    if (taskCount === 0) {
+                        taskCell.textContent = 'No tasks';
+                        taskCell.style.color = 'var(--text-muted)';
+                    } else {
+                        taskCell.innerHTML = `${taskCount} task${taskCount === 1 ? '' : 's'}`;
+                        taskCell.style.color = 'var(--success-color)';
+                    }
+                }
+                
+            } catch (error) {
+                console.error(`Error loading tasks for worker ${workerId}:`, error);
+                const taskCell = document.getElementById(`worker-tasks-${workerId}`);
+                if (taskCell) {
+                    taskCell.textContent = 'Error';
+                    taskCell.style.color = 'var(--danger-color)';
+                }
+            }
+        }
+
+        async function openWorkerTaskManager(workerId) {
+            // Create and show the task manager modal
+            const modal = document.getElementById('taskManagerModal') || createTaskManagerModal(workerId);
+            if (document.getElementById('taskManagerModal')) {
+                document.getElementById('task-manager-worker-id').textContent = workerId;
+            }
+            
+            // Load tasks for this worker
+            await loadWorkerTasksForManager(workerId);
+            
+            modal.style.display = 'block';
+        }
+
+        function createTaskManagerModal(workerId) {
+            const modal = document.createElement('div');
+            modal.id = 'taskManagerModal';
+            modal.className = 'modal';
+            modal.innerHTML = `
+                <div class="modal-content" style="max-width: 1200px; width: 90%;">
+                    <span class="close-button" onclick="closeTaskManagerModal()">&times;</span>
+                    <h2>Task Inspector - Worker <span id="task-manager-worker-id">${workerId}</span></h2>
+                    
+                    <div style="margin-bottom: 1rem;">
+                        <button class="btn btn-secondary" onclick="refreshTaskManager()">🔄 Refresh</button>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Running Tasks</h3>
+                            <div class="spinner" id="task-manager-loading"></div>
+                        </div>
+                        <div class="table-wrapper scrollable" id="task-manager-tasks-section">
+                            <p class="empty-state">Loading tasks...</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            
+            return modal;
+        }
+
+        function closeTaskManagerModal() {
+            const modal = document.getElementById('taskManagerModal');
+            if (modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        async function loadWorkerTasksForManager(workerId) {
+            const loadingDiv = document.getElementById('task-manager-loading');
+            const sectionDiv = document.getElementById('task-manager-tasks-section');
+            
+            loadingDiv.style.display = 'block';
+            sectionDiv.innerHTML = '';
+            
+            try {
+                const response = await fetch(`/api/workers/tasks?worker_id=${workerId}`);
+                if (!response.ok) {
+                    throw new Error(`Failed to load tasks: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                renderTaskManagerTasks(data.tasks || [], workerId);
+                
+            } catch (error) {
+                console.error('Error fetching worker tasks:', error);
+                sectionDiv.innerHTML = `<p class="empty-state">Error loading tasks: ${error.message}</p>`;
+            } finally {
+                loadingDiv.style.display = 'none';
+            }
+        }
+
+        function renderTaskManagerTasks(tasks, workerId) {
+            const sectionDiv = document.getElementById('task-manager-tasks-section');
+            
+            if (tasks.length === 0) {
+                sectionDiv.innerHTML = '<p class="empty-state">No running tasks on this worker</p>';
+                return;
+            }
+            
+            let html = '<table><thead><tr><th>Task ID</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
+            
+            tasks.forEach(task => {
+                html += `
+                    <tr>
+                        <td style="font-family: monospace;">${task.task_id}</td>
+                        <td>${createStatusBadge(task.status)}</td>
+                        <td class="task-actions">
+                            ${task.status === 'RUNNING' ? `<button class="kill-task-btn" onclick="stopTaskFromManager('${workerId}', '${task.task_id}')" style="margin-right: 0.5rem;">⏹️ Stop</button>` : ''}
+                            <button class="view-logs-btn" onclick="viewTaskLogs('${task.task_id}')" style="margin-right: 0.5rem;">📄 Logs</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            html += '</tbody></table>';
+            sectionDiv.innerHTML = html;
+        }
+
+        function refreshTaskManager() {
+            const workerId = document.getElementById('task-manager-worker-id').textContent;
+            loadWorkerTasksForManager(workerId);
+        }
+
+
+
+
+
+        // --- CLI Command Generation ---
+        function generateCliCommand() {
+            const numStages = parseInt(document.getElementById('num-stages').value);
+            const tasksPerStage = parseInt(document.getElementById('tasks-per-stage').value);
+            
+            // Collect stage configurations directly from form elements
+            const stageConfigs = [];
+            
+            for (let i = 1; i <= numStages; i++) {
+                const exeInput = document.getElementById(`stage-${i}-exe`);
+                const argsInput = document.getElementById(`stage-${i}-args`);
+                
+                if (!exeInput || !argsInput) {
+                    continue;
+                }
+                
+                const exePath = exeInput.value.trim();
+                const argsValue = argsInput.value.trim();
+                
+                // Parse arguments - split by whitespace and filter empty strings
+                let exeArgs = [];
+                if (argsValue) {
+                    exeArgs = argsValue.split(/\s+/).filter(arg => arg.length > 0);
+                }
+                
+                stageConfigs.push({
+                    exe_path: exePath,
+                    exe_args: exeArgs
+                });
+            }
+            
+            // Build CLI command
+            let command = 'rainstorm';
+            
+            // Basic configuration
+            command += ` ${numStages} ${tasksPerStage}`;
+            
+            // Stage configurations - each stage: exe_path "arg1 arg2 arg3"
+            stageConfigs.forEach(config => {
+                command += ` ${config.exe_path}`;
+                if (config.exe_args && config.exe_args.length > 0) {
+                    // Join arguments with spaces and wrap in quotes
+                    command += ` "${config.exe_args.join(' ')}"`;
+                }
+            });
+            
+            // Streaming configuration
+            command += ` ${document.getElementById('hydfs-source').value.trim()}`;
+            command += ` ${document.getElementById('hydfs-dest').value.trim()}`;
+            command += ` ${document.getElementById('exactly-once').value}`;
+            command += ` ${document.getElementById('autoscale-enabled').value}`;
+            command += ` ${document.getElementById('input-rate').value}`;
+            command += ` ${document.getElementById('low-watermark').value}`;
+            command += ` ${document.getElementById('high-watermark').value}`;
+            
+            return command;
+        }
+
+        function updateCliCommandDisplay() {
+            const cliCommandDiv = document.getElementById('cli-command');
+            const command = generateCliCommand();
+            
+            cliCommandDiv.innerHTML = `<span style="color: var(--accent-color); font-weight: 600;">$</span> <span style="color: var(--text-color);">${command}</span>`;
+        }
+
+        function copyCliCommand() {
+            const command = generateCliCommand();
+            
+            navigator.clipboard.writeText(command).then(() => {
+                // Show success message
+                const statusDiv = document.createElement('div');
+                statusDiv.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    background-color: var(--success-color);
+                    color: #064E3B;
+                    padding: 1rem 2rem;
+                    border-radius: 6px;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+                    z-index: 1001;
+                    max-width: 300px;
+                `;
+                statusDiv.textContent = 'CLI command copied to clipboard!';
+                document.body.appendChild(statusDiv);
+                
+                // Remove message after 3 seconds
+                setTimeout(() => {
+                    if (document.body.contains(statusDiv)) {
+                        document.body.removeChild(statusDiv);
+                    }
+                }, 3000);
+            }).catch(err => {
+                console.error('Failed to copy command:', err);
+                alert('Failed to copy command to clipboard. Please copy it manually.');
+            });
+        }
+
+        // --- Enhanced Form Event Listeners ---
+        // Update CLI command when any form field changes
+        function setupFormEventListeners() {
+            // Basic configuration
+            document.getElementById('num-stages').addEventListener('change', updateCliCommandDisplay);
+            document.getElementById('tasks-per-stage').addEventListener('change', updateCliCommandDisplay);
+            
+            // Stage configuration - add event listeners for all possible stages
+            for (let i = 1; i <= 3; i++) {
+                const exeInput = document.getElementById(`stage-${i}-exe`);
+                const argsInput = document.getElementById(`stage-${i}-args`);
+                
+                if (exeInput) {
+                    exeInput.addEventListener('input', updateCliCommandDisplay);
+                }
+                if (argsInput) {
+                    argsInput.addEventListener('input', updateCliCommandDisplay);
+                }
+            }
+            
+            // Streaming configuration
+            document.getElementById('hydfs-source').addEventListener('input', updateCliCommandDisplay);
+            document.getElementById('hydfs-dest').addEventListener('input', updateCliCommandDisplay);
+            document.getElementById('exactly-once').addEventListener('change', updateCliCommandDisplay);
+            document.getElementById('autoscale-enabled').addEventListener('change', updateCliCommandDisplay);
+            document.getElementById('input-rate').addEventListener('input', updateCliCommandDisplay);
+            document.getElementById('low-watermark').addEventListener('input', updateCliCommandDisplay);
+            document.getElementById('high-watermark').addEventListener('input', updateCliCommandDisplay);
+        }
+
+
+        // --- Initialization ---
+        window.onload = function() {
+            // Set initial loading state
+            elements.workersSection.innerHTML = '<p class="empty-state">Loading...</p>';
+            elements.tasksSection.innerHTML = '<p class="empty-state">Loading...</p>';
+
+            // Initialize job form with default stages
+            initializeJobForm();
+
+            // Setup form event listeners
+            setupFormEventListeners();
+
+            // Initial CLI command display
+            updateCliCommandDisplay();
+
+            fetchStatus(); // Fetch immediately
+            setInterval(fetchStatus, 2500); // Refresh every 2.5 seconds
+            
+            // Also refresh worker task information periodically
+            setInterval(function() {
+                // Get current workers and reload their task information
+                const workerCells = document.querySelectorAll('[id^="worker-tasks-"]');
+                workerCells.forEach(function(cell) {
+                    const workerId = cell.id.replace('worker-tasks-', '');
+                    loadWorkerTasks(workerId);
+                });
+            }, 5000); // Refresh task counts every 5 seconds
+        };
+    </script>
+</body>
+</html>

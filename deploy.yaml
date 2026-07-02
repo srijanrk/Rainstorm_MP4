@@ -1,0 +1,39 @@
+# - name: Setup and Deploy Stream Framework
+#   hosts: all 
+#   become: yes
+#   tasks:
+#     - name: Create installation directory
+#       file:
+#         path: /opt/rainstorm
+#         state: directory
+#         mode: '0755'
+
+# --- COORDINATOR DEPLOYMENT ---
+- name: Deploy Leader
+  hosts: leader 
+  become: yes
+  tasks:
+    - name: Copy leader binary
+      copy:
+        src: ./bin/leader 
+        dest: /usr/local/bin/rainstorm-leader
+        mode: '0755'
+    - name: Copy rainstorm binary 
+      copy:
+        src: ./bin/rainstorm 
+        dest: /usr/local/bin/cli-rainstorm 
+        mode: '0755'
+        
+# --- WORKER DEPLOYMENT ---
+- name: Deploy Workers
+  hosts: workers
+  become: yes
+  tasks:
+    - name: Copy worker binary
+      copy:
+        src: ./bin/worker
+        dest: /usr/local/bin/rainstorm-worker
+        mode: '0755'
+
+
+

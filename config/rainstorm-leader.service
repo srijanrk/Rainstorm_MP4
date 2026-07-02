@@ -1,0 +1,12 @@
+[Unit]
+Description=Stream Processing Coordinator
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/opt/rainstorm/leader
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,15 @@
+worker: rainstorm-worker -leader fa25-cs425-3501.cs.illinois.edu:9090 -operator_path /home/arnav/cs425/mp4/bin/operators -log-level DEBUG
+leader: rainstorm-leader
+
+job start: rainstorm 2 3 ./identity ./identity ./dataset1.csv outputs/output.txt false false 1 1 10
+
+
+Installation steps:
+1) scp ./bin/leader vm1:~/ 
+2) ssh vm1 "mv ~/leader /usr/local/bin/rainstorm-leader"
+3) repeat the above two steps for the ./bin/rainstorm binary. 
+4) scp ./bin/worker vmX:~/ for workers X = 2 to 10 
+5) ssh vmX "mv ~/worker /usr/local/bin/rainstorm-worker" for workers X = 2 to 10. 
+
+Workers need operators installed to /opt/rainstorm/operators. 
+Can be done with scp ./bin/operators vmX:/opt/rainstorm/operators - where X is the worker number.

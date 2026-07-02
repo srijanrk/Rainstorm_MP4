@@ -1,0 +1,562 @@
+give me a beautified dashboard with full functionality.
+
+I can certainly do that. I've designed a "beautified" dashboard that incorporates the "full functionality" by tying directly into your Leader struct.
+
+This dashboard is built with a modern, professional, dark-mode design. It's responsive, auto-refreshes, and gracefully handles loading and error states.
+
+To get this to work, we need to make two changes:
+
+Update internal/leader/http_server.go: We need to add pending_tasks_count to the API response so the dashboard can display it.
+
+Replace internal/leader/dashboard.html: We'll swap in the new, beautified HTML file.
+
+1. Updated internal/leader/http_server.go
+This update adds the PendingTasksCount to the DashboardStatus struct and populates it from your Leader's pendingTasks queue.
+
+2. Beautified internal/leader/dashboard.html
+Replace your existing dashboard.html with this file. It includes a modern dark theme, loading spinners, auto-refreshing, and dynamically renders the data from your /api/status endpoint.
+
+can you show me the code without using the canvas feature? for both files
+
+Here's the code for both files, without using any <canvas> elements.
+
+1. internal/leader/http_server.go
+This file is updated to add PendingTasksCount to the API, which the new dashboard will use.
+
+Go
+package leader
+
+import (
+	"encoding/json"
+	"log"
+	"net/http"
+)
+
+// --- View Models (Structs for JSON) ---
+
+type TaskStatusView struct {
+	TaskID   string `json:"task_id"`
+	Status   string `json:"status"` // Convert enum to string
+	WorkerID string `json:"worker_id"`
+}
+
+type WorkerStatusView struct {
+	WorkerID    string `json:"worker_id"`
+	Address     string `json:"address"`
+	TotalSlots  int    `json:"total_slots"`
+	FreeSlots   int    `json:"free_slots"`
+}
+
+type DashboardStatus struct {
+	Tasks             map[string]TaskStatusView   `json:"tasks"`
+	Workers           map[string]WorkerStatusView `json:"workers"`
+	PendingTasksCount int                         `json:"pending_tasks_count"` // <-- ADDED
+}
+
+// --- HTTP Server Setup ---
+
+// startHttpServer initializes and starts the web server.
+func startHttpServer(l *Leader, listenAddr string) {
+	mux := http.NewServeMux() // Use a new Mux, not the DefaultServeMux
+
+	// This serves the HTML dashboard page
+	mux.HandleFunc("/", l.handleDashboard)
+
+	// This serves the raw JSON data
+	mux.HandleFunc("/api/status", l.handleApiStatus)
+
+	// Start the server
+	log.Printf("Leader HTTP dashboard starting on http://localhost%s", listenAddr)
+	if err := http.ListenAndServe(listenAddr, mux); err != nil {
+		log.Fatalf("HTTP server failed: %v", err)
+	}
+}
+
+// --- HTTP Handlers ---
+
+// handleDashboard serves the main HTML page.
+func (l *Leader) handleDashboard(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path != "/" {
+		http.NotFound(w, r)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	// We know dashboardHTML is not empty because of the
+	// startup check in service.go
+	w.Write([]byte(dashboardHTML))
+}
+
+// handleApiStatus is the JSON API endpoint.
+func (l *Leader) handleApiStatus(w http.ResponseWriter, r *http.Request) {
+	// We must lock the leader to safely read the maps
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+
+	// Create the "view" structs from our real state
+	tasksView := make(map[string]TaskStatusView)
+	for id, task := range l.tasks {
+		tasksView[id] = TaskStatusView{
+			TaskID:   task.config.TaskId,
+			Status:   task.status.String(), // Convert enum to string
+			WorkerID: task.workerID,
+		}
+	}
+
+	workersView := make(map[string]WorkerStatusView)
+	for id, worker := range l.workers {
+		workersView[id] = WorkerStatusView{
+			WorkerID:    id,
+			Address:     worker.address,
+			TotalSlots:  worker.totalSlots,
+			FreeSlots:   worker.freeSlots,
+		}
+	}
+
+	// Combine them into the final response
+	status := DashboardStatus{
+		Tasks:             tasksView,
+		Workers:           workersView,
+		PendingTasksCount: len(l.pendingTasks), // <-- ADDED
+	}
+
+	// Set content type to JSON and encode the response
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(status)
+}
+2. internal/leader/dashboard.html
+This is the full, beautified dashboard file. It uses only HTML, CSS, and JavaScript to render the UI and has no <canvas> elements.
+
+HTML
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RainStorm Dashboard</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --bg-color: #111827;        /* Dark Blue/Gray */
+            --card-bg-color: #1F2937;   /* Lighter Gray/Blue */
+            --header-color: #374151;  /* Medium Gray */
+            --border-color: #4B5563;  /* Lighter Gray */
+            --text-color: #F3F4F6;
+            --text-muted: #9CA3AF;
+            --accent-color: #38BDF8;   /* Bright Blue */
+            --success-color: #34D399; /* Green */
+            --warning-color: #FBBF24; /* Yellow */
+            --danger-color: #F87171;  /* Red */
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 2rem;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* --- Header --- */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1.5rem;
+        }
+        .header h1 {
+            font-size: 2.25rem;
+            font-weight: 700;
+            margin: 0;
+            color: var(--text-color);
+        }
+        .header .logo-accent {
+            color: var(--accent-color);
+        }
+        .status-light {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        .status-light .light {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: var(--danger-color);
+            animation: pulse-red 2s infinite;
+        }
+        .status-light .light.connected {
+            background-color: var(--success-color);
+            animation: pulse-green 2s infinite;
+        }
+        
+        /* --- Summary Cards --- */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+        }
+        .summary-card {
+            background-color: var(--card-bg-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .summary-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        .summary-card h3 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+        .summary-card p {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--text-color);
+            margin: 0;
+        }
+        .summary-card .accent {
+            color: var(--accent-color);
+        }
+
+        /* --- Main Content (Tables) --- */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+        @media (min-width: 1024px) {
+            .content-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        
+        .card {
+            background-color: var(--card-bg-color);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            overflow: hidden; /* For table border-radius */
+        }
+        .card-header {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card-header h2 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+        .table-wrapper {
+            overflow-x: auto; /* Responsive tables */
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 1rem 1.5rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+        th {
+            background-color: #2a3b5c; /* A bit lighter than card bg */
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-size: 0.75rem;
+        }
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+        tbody tr:hover {
+            background-color: #374151;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+        }
+
+        /* --- Status Badges --- */
+        .badge {
+            display: inline-block;
+            padding: 0.25em 0.75em;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border-radius: 9999px;
+            text-transform: uppercase;
+        }
+        .badge.status-RUNNING { background-color: #10B981; color: #064E3B; }
+        .badge.status-STARTING { background-color: var(--warning-color); color: #78350F; }
+        .badge.status-FAILED { background-color: var(--danger-color); color: #7F1D1D; }
+        .badge.status-COMPLETED { background-color: var(--info-color); color: #1E40AF; }
+        .badge.status-UNKNOWN { background-color: var(--header-color); color: var(--text-muted); }
+
+        /* --- Loading & Error --- */
+        .spinner {
+            border: 3px solid var(--header-color);
+            border-top: 3px solid var(--accent-color);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        #error-banner {
+            display: none; /* Hidden by default */
+            background-color: var(--danger-color);
+            color: #7F1D1D;
+            font-weight: 500;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+        }
+
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+        }
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(248, 113, 113, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(248, 113, 113, 0); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header class="header">
+            <h1>RainStorm<span class="logo-accent">.</span></h1>
+            <div class="status-light" id="api-status">
+                <div class="light" id="api-status-light"></div>
+                <span id="api-status-text">Connecting...</span>
+            </div>
+        </header>
+
+        <div id="error-banner">
+            <strong>Connection Failed:</strong> Could not fetch status from leader. Retrying...
+        </div>
+
+        <div class="summary-grid">
+            <div class="summary-card">
+                <h3>Workers</h3>
+                <p id="total-workers">0</p>
+            </div>
+            <div class="summary-card">
+                <h3>Active Tasks</h3>
+                <p id="active-tasks">0</p>
+            </div>
+            <div class="summary-card">
+                <h3>Pending Tasks</h3>
+                <p id="pending-tasks">0</p>
+            </div>
+            <div class="summary-card">
+                <h3>Free Slots</h3>
+                <p id="total-slots-free" class="accent">0</p>
+            </div>
+        </div>
+
+        <div class="content-grid">
+            
+            <div class="card">
+                <div class="card-header">
+                    <h2>Workers</h2>
+                    <div class="spinner" id="worker-loading"></div>
+                </div>
+                <div class="table-wrapper" id="workers-section">
+                    </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>Tasks</h2>
+                    <div class="spinner" id="task-loading"></div>
+                </div>
+                <div class="table-wrapper" id="tasks-section">
+                    </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // --- DOM Elements ---
+        const elements = {
+            apiStatusLight: document.getElementById('api-status-light'),
+            apiStatusText: document.getElementById('api-status-text'),
+            errorBanner: document.getElementById('error-banner'),
+            totalWorkers: document.getElementById('total-workers'),
+            activeTasks: document.getElementById('active-tasks'),
+            pendingTasks: document.getElementById('pending-tasks'),
+            totalSlotsFree: document.getElementById('total-slots-free'),
+            workerLoading: document.getElementById('worker-loading'),
+            taskLoading: document.getElementById('task-loading'),
+            workersSection: document.getElementById('workers-section'),
+            tasksSection: document.getElementById('tasks-section'),
+        };
+
+        // --- Utility ---
+        function createStatusBadge(status) {
+            const statusClass = `status-${status || 'UNKNOWN'}`;
+            return `<span class="badge ${statusClass}">${status || 'UNKNOWN'}</span>`;
+        }
+
+        // --- Main API Call ---
+        async function fetchStatus() {
+            // Show loading spinners
+            elements.workerLoading.style.display = 'block';
+            elements.taskLoading.style.display = 'block';
+
+            try {
+                const response = await fetch('/api/status');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const data = await response.json();
+                
+                // We're connected
+                elements.apiStatusLight.classList.add('connected');
+                elements.apiStatusText.textContent = 'Connected';
+                elements.errorBanner.style.display = 'none';
+                
+                // Render all components
+                renderSummary(data);
+                renderWorkers(data.workers || {});
+                renderTasks(data.tasks || {});
+
+            } catch (error) {
+                console.error('Error fetching status:', error);
+                // Show connection error state
+                elements.apiStatusLight.classList.remove('connected');
+                elements.apiStatusText.textContent = 'Connection Error';
+                elements.errorBanner.style.display = 'block';
+            } finally {
+                // Hide loading spinners
+                elements.workerLoading.style.display = 'none';
+                elements.taskLoading.style.display = 'none';
+            }
+        }
+
+        // --- Render Functions ---
+
+        function renderSummary(data) {
+            const workers = data.workers || {};
+            const tasks = data.tasks || {};
+
+            let totalWorkers = Object.keys(workers).length;
+            let activeTasks = 0;
+            let totalSlotsFree = 0;
+            
+            // This reads the new count directly from the API
+            let pendingTasks = data.pending_tasks_count || 0; 
+
+            for (const id in tasks) {
+                const status = tasks[id].status;
+                if (status === "RUNNING" || status === "STARTING") {
+                    activeTasks++;
+                }
+            }
+
+            for (const id in workers) {
+                totalSlotsFree += workers[id].free_slots;
+            }
+
+            elements.totalWorkers.textContent = totalWorkers;
+            elements.activeTasks.textContent = activeTasks;
+            elements.pendingTasks.textContent = pendingTasks;
+            elements.totalSlotsFree.textContent = totalSlotsFree;
+        }
+
+        function renderWorkers(workers) {
+            let html = '<table><thead><tr><th>Worker ID</th><th>Address</th><th>Slots (Free / Total)</th></tr></thead><tbody>';
+            const sortedKeys = Object.keys(workers).sort();
+            
+            if (sortedKeys.length === 0) {
+                html += '<tr><td colspan="3" class="empty-state">No workers registered.</td></tr>';
+            } else {
+                for (const id of sortedKeys) {
+                    const w = workers[id];
+                    html += `
+                        <tr>
+                            <td>${w.worker_id}</td>
+                            <td>${w.address}</td>
+                            <td>${w.free_slots} / ${w.total_slots}</td>
+                        </tr>
+                    `;
+                }
+            }
+            html += '</tbody></table>';
+            elements.workersSection.innerHTML = html;
+        }
+
+        function renderTasks(tasks) {
+            let html = '<table><thead><tr><th>Task ID</th><th>Worker ID</th><th>Status</th></tr></thead><tbody>';
+            const sortedKeys = Object.keys(tasks).sort();
+            
+            if (sortedKeys.length === 0) {
+                html += '<tr><td colspan="3" class="empty-state">No tasks scheduled.</td></tr>';
+            } else {
+                for (const id of sortedKeys) {
+                    const t = tasks[id];
+                    html += `
+                        <tr>
+                            <td>${t.task_id}</td>
+                            <td>${t.worker_id || 'N/A'}</td>
+                            <td>${createStatusBadge(t.status)}</td>
+                        </tr>
+                    `;
+                }
+            }
+            html += '</tbody></table>';
+            elements.tasksSection.innerHTML = html;
+        }
+
+        // --- Initialization ---
+        window.onload = function() {
+            // Set initial loading state
+            elements.workersSection.innerHTML = '<p class="empty-state">Loading...</p>';
+            elements.tasksSection.innerHTML = '<p class="empty-state">Loading...</p>';
+
+            fetchStatus(); // Fetch immediately
+            setInterval(fetchStatus, 2500); // Refresh every 2.5 seconds
+        };
+    </script>
+</body>
+</html>

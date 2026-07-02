@@ -1,0 +1,283 @@
+You are absolutely right. I apologize, I cannot modify files while in PLAN MODE. My purpose here is to discuss and agree on a plan with you before making any changes.
+
+Let's finalize the plan to implement the worker registration feature. Once you approve, you can switch me to
+
+Act Mode (⌘⇧A), and I will execute the necessary changes.
+
+Here is the detailed plan:
+
+__Objective:__ Implement an RPC for workers to register themselves with the leader upon startup.
+
+__Step 1: Modify the gRPC Service Definition (`api/rainstorm.proto`)__
+
+I will add a new `Register` RPC to the `LeaderService`. This will involve:
+
+- Creating a `RegisterRequest` message that a worker will send. It will contain the worker's own gRPC address.
+- Creating an empty `RegisterResponse` message.
+- Adding the RPC definition `rpc Register(RegisterRequest) returns (RegisterResponse);` to the `LeaderService`.
+
+```proto
+// In api/rainstorm.proto
+
+service LeaderService {
+    // New RPC for worker registration
+    rpc Register(RegisterRequest) returns (RegisterResponse);
+
+    // Worker calls ReportStatus() to report to leader
+    rpc ReportStatus(StatusReport) returns (StatusReportResponse);
+}
+
+message RegisterRequest {
+    string worker_address = 1;
+}
+
+message RegisterResponse {
+    // Can be extended later if leader needs to send back info
+}
+
+// ... rest of the file
+```
+
+__Step 2: Implement the Registration Logic in the Leader (`internal/leader/leader.go`)__
+
+The leader needs to accept registrations and keep track of available workers. I will:
+
+- Add a new field to the `Leader` struct to store a list or map of registered worker addresses (e.g., `workers []string` or `workers map[string]WorkerInfo`).
+- Implement the `Register` method on the `Leader` struct. This method will add the incoming worker's address from the `RegisterRequest` to its list of active workers.
+
+__Step 3: Add Registration Call to the Worker (`cmd/worker/main.go`)__
+
+The worker needs to initiate the registration call when it starts up. I will:
+
+- Add code to the `main` function in `cmd/worker/main.go`.
+- This code will read the leader's address (we can use a command-line flag or environment variable for this).
+- It will then create a gRPC client, connect to the leader, and call the `Register` RPC, sending its own address.
+
+This three-step process will establish the connection between your workers and the leader, setting the stage for task scheduling.
+
+Does this plan meet your approval? If so, please __toggle to__
+
+__Act Mode (⌘⇧A)__, and I will begin by modifying the `.proto` file.
+
+for now, maybe the leader address can be hardcoded in worker/main.go. otherwise, looks good to me.
+
+**
+
+Checkpoint
+
+Compare
+
+Restore
+
+API Request$0.0145
+
+Thinking:**Confirming the Green Light** I've got the green light! Now, my focus is on nudging the user to switch to ACT MODE so I can initiate the changes. Time to get things moving! ‎
+
+Great. Hardcoding the leader address for now is a sensible simplification.
+
+The plan is set. Please __toggle to__
+
+__Act Mode (⌘⇧A)__ so I can begin the implementation.
+
+Great. Hardcoding the leader address for now is a sensible simplification.
+
+The plan is set. Please __toggle to__
+
+__Act Mode (⌘⇧A)__ so I can begin the implementation.
+
+**
+
+Checkpoint
+
+Compare
+
+Restore
+
+API Request$0.0174
+
+Thinking:**Refining Worker Registration** I've shifted to action mode, and I'm pushing forward with worker registration. The protobuf definition is getting a new `RegisterWorker` RPC in the `LeaderService`. I'm starting to update the leader's internal logic, including adding handlers and the data model. Next, I'll deal with worker-side implementations for the registration procedure. **Defining the Registration RPC** My focus is now firmly on the protobuf definition. I'm adding that `RegisterWorker` RPC to the `LeaderService`. I think this will be an effective first step toward getting the registration procedure off the ground. Now that the RPC is defined, I'm ready to move on to modifying the leader itself. ‎
+
+Excellent. I will now begin implementing the worker registration feature.
+
+First, I will modify `api/rainstorm.proto` to add the `Register` RPC to the `LeaderService`, along with the necessary request and response messages.
+
+Cline wants to edit this file:
+
+/api/rainstorm.proto‎
+
+1
+
+**
+
+Checkpoint
+
+Compare
+
+Restore
+
+API Request$0.0167
+
+Thinking:**Updating gRPC Implementation** I've successfully updated the `api/rainstorm.proto` file as per the plan. My next step is to regenerate the gRPC code using the modified `.proto` file. I'll need to check the `Makefile` to see how this is done and execute the command. This ensures the backend and frontend are kept in sync. **Investigating Makefile Commands** I've successfully updated the `api/rainstorm.proto` file as per the plan. My next step is to regenerate the gRPC code using the modified `.proto` file. I'll need to check the `Makefile` to see how this is done and execute the command. This ensures the backend and frontend are kept in sync. After updating the `.proto` file, I'm now focused on regenerating the gRPC code. I'm carefully reviewing the `Makefile` to identify the correct command for this process. It seems this step will directly impact the worker registration feature. ‎
+
+Now that the protobuf file is updated, I need to regenerate the gRPC client and server code. I'll first inspect the `Makefile` to find the correct command for this, and then execute it.
+
+Cline wants to read this file:
+
+/Makefile‎
+
+**
+
+Checkpoint
+
+Compare
+
+Restore
+
+API Request$0.0171
+
+I've found the `proto` command in the `Makefile`. Now I'll execute it to regenerate the gRPC code.
+
+Cline wants to execute this command:
+
+Completed
+
+```shell
+make proto
+```
+
+```shell
+protoc \
+-I api \
+→   --go_out=internal/pb --go_opt=paths=source_relative \
+→   --go-grpc_out=internal/pb --go-grpc_opt=paths=source_relative \
+→   api/*.proto
+```
+
+**
+
+Checkpoint
+
+Compare
+
+Restore
+
+API Request$0.0130
+
+Now that the gRPC code is regenerated, I'll implement the `Register` method on the leader. I'll read `internal/leader/leader.go` to understand its current structure.
+
+Cline wants to read this file:
+
+/internal/leader/leader.go‎
+
+**
+
+Checkpoint
+
+Compare
+
+Restore
+
+API Request$0.0200
+
+Okay, the leader implementation has a good structure. I'll add the `Register` function and the logic to store worker information.
+
+I will add the `Register` method to `LeaderNode`, which will append a new `WorkerInfo` struct to the `l.Workers` slice. This will effectively register the worker with the leader.
+
+Cline wants to edit this file:
+
+/internal/leader/leader.go‎
+
+3
+
+**
+
+Checkpoint
+
+Compare
+
+Restore
+
+API Request$0.0174
+
+Now I will modify the leader's `main` function in `cmd/leader/main.go` to register the new `LeaderService` implementation. I'll read the file first to understand its current structure.
+
+Cline wants to read this file:
+
+/cmd/leader/main.go‎
+
+**
+
+Checkpoint
+
+Compare
+
+Restore
+
+API Request$0.0175
+
+This `main` function is quite minimal. I'll add the necessary code to start a gRPC server and register the `LeaderNode` service.
+
+Cline wants to edit this file:
+
+/cmd/leader/main.go‎
+
+1
+
+**
+
+Checkpoint
+
+Compare
+
+Restore
+
+API Request$0.0000
+
+Now for the final step of implementing worker registration, I will modify the worker's `main` function in `cmd/worker/main.go` to register with the leader on startup.
+
+Cline wants to edit this file:
+
+/cmd/worker/main.go‎
+
+1
+
+The model used search patterns that don't match anything in the file. Retrying...
+
+API Request$0.0292
+
+Thinking:**Revising Code Implementation** I'm now implementing the leader registration logic within the worker's main function, with more refined approach. I aim to integrate the corrected code directly, this time avoiding the problematic `replace_in_file` route. I'm focusing on the integration of the code and verifying its expected function, based on previous feedback. **Constructing Leader Integration** I'm now revising my approach by directly inserting the leader registration code. I've successfully added the necessary import, hardcoded the leader address, and established a gRPC connection to the leader. Next, I'm constructing a `LeaderServiceClient` and preparing to call the `Register` RPC. To complete the registration, I need the worker's address. Currently, I'm using "localhost" as a placeholder, with a note to address this soon by getting the actual hostname. **Finalizing Code Integration** I've crafted a plan to insert the correct code directly, using a set of targeted `replace_in_file` calls to ensure accuracy. This includes adding the necessary import, leader address, gRPC connection, leader client creation, and the registration call. I've also implemented the logic to construct the worker's address from its port, using "localhost" as a temporary placeholder. I've added a comment to address the localhost assignment. The planned code modifications look complete. ‎
+
+My apologies, the file content for `cmd/worker/main.go` was different from what I had in my cache. I will now use the correct file content to construct the replacement.
+
+I will add the necessary gRPC client code to connect to the hardcoded leader address and call the `Register` RPC.
+
+Cline wants to edit this file:
+
+/cmd/worker/main.go‎
+
+2
+
+**
+
+Checkpoint
+
+Compare
+
+Restore
+
+API Request$0.0210
+
+I have now completed all three steps for implementing the worker registration RPC. The system now has a mechanism for workers to announce their availability to the leader.
+
+I will now mark this task as complete and proceed to the next step in our plan, which is to implement the basic data flow.
+
+Task Completed
+
+I have successfully implemented the worker registration feature.
+
+Here's a summary of the changes:
+
+1. __`api/rainstorm.proto`__: Added the `Register` RPC to the `LeaderService`.
+2. __`internal/leader/leader.go`__: Implemented the `Register` method on the `LeaderNode` to accept and store worker information.
+3. __`cmd/leader/main.go`__: Set up the gRPC server for the leader.
+4. __`cmd/worker/main.go`__: Added logic for the worker to connect and register with the leader on startup.

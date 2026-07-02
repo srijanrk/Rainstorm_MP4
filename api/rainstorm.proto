@@ -1,0 +1,258 @@
+syntax = "proto3";
+option go_package="mp4/internal/pb";
+
+// ControlPlane API
+service WorkerService {
+    // Leader issues StartTask and StopTask to workers
+    rpc StartTask(TaskConfig) returns (StartTaskResponse);
+    rpc StopTask(StopTaskRequest) returns (StopTaskResponse);
+    rpc GetExecutables(GetExecutablesRequest) returns (GetExecutablesResponse);
+
+    // NEW: Enhanced task management
+    rpc ListTasks(ListTasksRequest) returns (ListTasksResponse);
+    rpc GetTaskStatus(WorkerGetTaskStatusRequest) returns (WorkerGetTaskStatusResponse);
+    rpc KillTask(KillTaskRequest) returns (KillTaskResponse);
+
+    
+    // Log streaming methods
+    rpc GetTaskLog(TaskLogRequest) returns (TaskLogResponse);
+    rpc StreamTaskLog(TaskLogRequest) returns (stream TaskLogChunk);
+    rpc GetTaskLogTail(TaskLogTailRequest) returns (TaskLogTailResponse);
+
+    // Task mapping updates for logical routing
+    rpc UpdateTaskMapping(UpdateTaskMappingRequest) returns (UpdateTaskMappingResponse);
+}
+
+service LeaderService {
+    rpc Register(RegisterRequest) returns (RegisterResponse);
+    // Client calls SubmitJob() to configure and start a RainStorm job
+    rpc SubmitJob(JobConfig) returns (SubmitJobResponse);
+    // Task management commands
+    rpc GetTaskStatus(GetTaskStatusRequest) returns (GetTaskStatusResponse);
+    rpc KillTask(KillTaskRequest) returns (KillTaskResponse);
+    // Flow rate monitoring
+    rpc ReportFlowRate(FlowRateReport) returns (FlowRateResponse);
+    // Event-driven failure reporting
+    rpc HandleWorkerFailureReport(WorkerFailureReport) returns (WorkerFailureReportResponse);
+}
+
+message GetExecutablesRequest {}
+
+message GetExecutablesResponse {
+    repeated string exe_paths = 1;
+}
+
+message RegisterRequest {
+    string worker_address = 1;
+}
+
+message RegisterResponse {}
+
+message JobConfig {
+    int32 num_stages = 1;
+    int32 tasks_per_stage = 2;
+    repeated OpConfig op_configs = 3;
+    string hydfs_source = 4;
+    string hydfs_dest = 5;
+    bool exactly_once = 6;
+    bool autoscale_enabled = 7;
+    // Autoscaling parameters
+    int32 input_rate = 8;
+    int32 low_watermark = 9;
+    int32 high_watermark = 10;
+}
+
+message OpConfig {
+    string exe_path = 1;
+    repeated string exe_args = 2;
+}
+
+message SubmitJobResponse {
+    // Acknowledge job submission, potentially with a job ID
+    string job_id = 1; 
+}
+
+message TaskConfig {
+  string task_id = 1;
+  // filter, transform, or aggregate
+  string operator_type = 2;
+  // path to exe on worker machine
+  string exe_path = 3;
+  repeated string exe_args = 4;
+  // downstream task endpoints (logical task ID to physical worker address)
+  repeated TaskEndpoint outputs = 5;
+  string output_file = 6; // Output file for final-stage tasks
+  bool autoscale_enabled = 7;
+  bool exactly_once = 8;
+  bool replay_from_journal = 9; // NEW: Flag to indicate replay from journal
+}
+
+message StartTaskResponse {
+    bool success = 1;
+    string task_id = 2;
+    int32 pid = 3;
+    string error = 4;
+    string journal_file = 5;  // Journal file path for leader to store in metadata
+    string log_file = 6;      // Log file path for leader to track (for monitoring/debugging)
+}
+
+message StopTaskRequest {
+    string task_id = 1;
+}
+
+message StopTaskResponse {
+
+}
+
+message TaskEndpoint {
+    string stream_id = 1;
+    string address = 2;
+}
+
+enum TaskStatus {
+    UNKNOWN = 0;
+    STARTING = 1;
+    RUNNING = 2;
+    FAILED = 3;
+    COMPLETED = 4;
+}
+
+// DataPlane API
+service DataPlane {
+    rpc PushTuple(stream Tuple) returns (stream ControlMessage);
+}
+
+message Tuple {
+    string key = 1; // Key for partitioning (e.g., "file.txt:123")
+    string value = 2; // Value data (e.g., "line content")
+    string source_task_id = 3; // Source task identifier
+    int64 tuple_id = 4; // Individual tuple sequence number
+    string destination_task_id = 5; // Destination task identifier
+}
+
+// Enhanced ControlMessage with ACK support
+message ControlMessage {
+    oneof message_type {
+        string status = 1;
+        AckMessage ack = 2;
+    }
+}
+
+message AckMessage {
+    string task_id = 1;
+    int64 tuple_id = 2;
+}
+
+// Task Management Messages
+message GetTaskStatusRequest {}
+
+message TaskInfo {
+    string task_id = 1;
+    string worker_id = 2;
+    int32 pid = 3;
+    string op_exe = 4;
+    string log_file = 5;
+    TaskStatus status = 6;
+    repeated string downstream_task_ids = 7;
+}
+
+message GetTaskStatusResponse {
+    repeated TaskInfo tasks = 1;
+}
+
+message KillTaskRequest {
+    int32 pid = 1;
+}
+
+message KillTaskResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+// NEW: Enhanced task management messages
+message ListTasksRequest {}
+
+message ListTasksResponse {
+    repeated TaskInfo tasks = 1;
+}
+
+message WorkerGetTaskStatusRequest {
+    string task_id = 1;
+}
+
+message WorkerGetTaskStatusResponse {
+    TaskInfo task = 1;
+}
+
+// Log Management Messages
+message TaskLogRequest {
+    string task_id = 1;
+    string log_file = 2;  // Optional: specific log file path
+    int64 offset = 3;     // Optional: byte offset for partial reads
+    int32 limit = 4;      // Optional: max lines to return
+    bool follow = 5;      // Whether to follow for real-time updates
+}
+
+message TaskLogResponse {
+    string task_id = 1;
+    string log_content = 2;
+    int64 total_size = 3;
+    bool success = 4;
+    string message = 5;
+}
+
+message TaskLogChunk {
+    string task_id = 1;
+    bytes chunk_data = 2;
+    int64 chunk_offset = 3;
+    bool is_complete = 4;
+}
+
+message TaskLogTailRequest {
+    string task_id = 1;
+    int32 lines = 2;      // Number of lines to tail (default: 100)
+    bool follow = 3;      // Whether to follow (stream new lines)
+}
+
+message TaskLogTailResponse {
+    string task_id = 1;
+    repeated string log_lines = 2;
+    bool success = 3;
+    string message = 4;
+}
+
+// Flow Rate Monitoring Messages
+message FlowRateReport {
+    string worker_id = 1;
+    map<string, double> task_rates = 2; // task_id -> tuples_per_second
+    int64 timestamp = 3;
+}
+
+message FlowRateResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+// Task Mapping Update Messages for Logical Routing
+message UpdateTaskMappingRequest {
+    map<string, string> task_mappings = 1;  // task_id -> worker_address
+}
+
+message UpdateTaskMappingResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+// Worker Failure Report Messages for Event-Driven Failure Detection
+message WorkerFailureReport {
+    string worker_id = 1;
+    string task_id = 2;
+    string reason = 3;
+    int64 timestamp = 4;
+    int32 pid = 5;
+}
+
+message WorkerFailureReportResponse {
+    bool success = 1;
+    string message = 2;
+}

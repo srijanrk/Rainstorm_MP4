@@ -1,0 +1,12 @@
+[Unit]
+Description=Stream Processing Worker
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/opt/rainstorm/worker
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
